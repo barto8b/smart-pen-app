@@ -1,0 +1,28 @@
+name: Build IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-check ramek
+        run: swiftc App/FrameAssembler.swift Tests/main.swift -o /tmp/check && /tmp/check
+      - name: Projekt Xcode
+        run: brew install xcodegen && xcodegen
+      - name: Build (bez podpisu)
+        run: >
+          xcodebuild -project SmartPen.xcodeproj -scheme SmartPen -configuration Release
+          -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - name: Paczka IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/SmartPen.app Payload/
+          zip -qr SmartPen.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartPen-ipa
+          path: SmartPen.ipa
